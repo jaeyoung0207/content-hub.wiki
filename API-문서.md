@@ -2524,3 +2524,8 @@ API 문서는 Swagger UI에서도 확인 가능합니다:
 ```
 http://localhost:8080/swagger-ui/index.html
 ```
+
+---
+
+**Last Updated**: 2026-01-04  
+**Version**: 1.0.0
