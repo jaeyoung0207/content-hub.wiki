@@ -96,13 +96,6 @@ Authorization: Bearer <access_token>
 | `429` | Too Many Requests | 요청 제한 초과 |
 | `500` | Internal Server Error | 서버 에러 |
 
-### 공통 파라미터
-
-| 파라미터 | 타입 | 필수 | 설명 |
-|---------|------|------|------|
-| `user_id` | Long | 선택 | 로그인 사용자 ID |
-| `page` | Integer | 선택 | 페이지 번호 (기본값: 1) |
-
 ---
 
 ## API 엔드포인트
