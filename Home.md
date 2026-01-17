@@ -17,7 +17,6 @@
 - [프로젝트 구조](#프로젝트-구조)
 - [데이터베이스 설계](#데이터베이스-설계)
 - [API 연동](#api-연동)
-- [에러 핸들링](#에러-핸들링)
 - [보안 및 성능](#보안-및-성능)
 - [개발 환경](#개발-환경)
 - [배포 및 인프라](#배포-및-인프라)
@@ -50,14 +49,11 @@
 ### 1️. 콘텐츠 검색 및 탐색
 
 #### 통합 검색
-- **키워드 검색**: 실시간 자동완성 기능 지원
-- **카테고리별 검색**: TV/영화/애니메이션/만화 필터링
-- **장르 기반 탐색**: 다양한 장르별 콘텐츠 분류
-- **인기도 순위**: 실시간 트렌딩 콘텐츠 확인
-
-#### 상세 검색 옵션
+- 실시간 자동완성 키워드 검색 지원
+- 애니메이션/드라마/영화/다큐멘터리/뉴스/키즈/버라이어티/만화 카테고리별 검색
+- 실시간 콘텐츠 인기도 순위 확인
 - 성인 콘텐츠 필터링 옵션
-- 다국어 타이틀 검색 지원
+- TMDB API 연동을 통한 다국어(KO, EN, JP) 검색 지원
 - 페이지네이션 및 무한 스크롤
 
 ### 2️. 상세 정보 조회
@@ -68,16 +64,16 @@
 - 시청 가능한 OTT 플랫폼 정보
 - 관련 작품 추천
 
-#### 애니메이션 & 만화
+#### 만화
 - Anilist GraphQL API를 통한 상세 정보
 - 캐릭터 정보 (나이, 성별, 생일, 설명)
 - 스태프 정보 (작가, 일러스트레이터 등)
-- 관련 작품 및 추천 시스템
+- 관련 작품 추천
 
 #### 인물 정보
 - 배우, 감독, 성우 등의 상세 프로필
 - 출연 작품 목록
-- 경력 및 수상 내역
+- 경력 및 수상 내역 등
 
 ### 3️. 사용자 인터랙션
 
@@ -96,14 +92,12 @@
 - **별점 평가**: 0. 5점 단위 평가 (0~5점)
 - **댓글 작성**: 최대 500자 리뷰 작성
 - **댓글 수정/삭제**: 본인 댓글 관리
-- **공감/비공감**: 커뮤니티 피드백 시스템
+- **공감/비공감**: 커뮤니티 피드백 시스템 (※추후 기능 추가 예정)
 - **평균 별점 표시**: 전체 사용자 평가 집계
 
 ### 4️. 다국어 지원
-
 - **DeepL API 연동**: 자동 번역 기능
-- **i18n 지원**: 프론트엔드 다국어 UI
-- **캐싱 최적화**: 번역 결과 캐싱 (60분)
+- **i18n 지원**: 프론트엔드 다국어 UI (※현재는 한국어만, 추후 확장 예정)
 
 ### 5️. 보안 및 성능
 
@@ -655,7 +649,7 @@ frontend/                                               # 프론트엔드 (React
 - **인증**: API Key
 - **엔드포인트**: `/translate`
 - **지원 언어**: 한국어, 영어, 일본어 등
-- **캐싱**: 60분 (동일 텍스트 재번역 방지)
+- **캐싱**: 60분 (동일 텍스트 재번역 방지, 월 500,000자 이상이면 비용 지출)
 
 #### 4. OAuth 2.0 (네이버, 카카오)
 - **네이버**:
@@ -663,9 +657,9 @@ frontend/                                               # 프론트엔드 (React
   - UserInfo URL: `https://openapi.naver.com/v1/nid/me`
   - Refresh Token 유효기간: 365일
 - **카카오**:
-  - Token URL: `https://kauth.kakao. com/oauth/token`
+  - Token URL: `https://kauth.kakao.com/oauth/token`
   - UserInfo URL: `https://kapi.kakao.com/v2/user/me`
-  - Logout URL: `https://kapi. kakao.com/v1/user/logout`
+  - Logout URL: `https://kapi.kakao.com/v1/user/logout`
   - Refresh Token 유효기간: 60일
 
 ### API 호출 최적화
@@ -684,234 +678,7 @@ max-conn-per-route: 20
 - **Anilist**: WebFlux를 활용한 비동기 처리
 - **캐시 워밍**: 자주 사용되는 데이터 사전 로드
 
-
 ---
-
-## 에러 핸들링
-
-Content Hub 프로젝트의 백엔드(Spring Boot)와 프론트엔드(React)가 체계적으로 연동된 에러 처리 시스템입니다.
-
-### 아키텍처 개요
-
-```
-Frontend (React)
-    │
-    │ HTTP Request/Response
-    │
-    ▼
-┌─────────────────────────────────┐
-│  @RestControllerAdvice          │
-│  (중앙 집중식 예외 처리)           │
-│                                 │
-│  ├─ 인증/인가 예외 (401/403)      │
-│  ├─ 입력값 검증 예외 (400)        │
-│  ├─ WebClient 예외 (4XX/5XX)    │
-│  ├─ 비즈니스 예외 (Custom)        │
-│  ├─ 타임아웃 예외 (504)           │
-│  └─ 일반 예외 (500)              │
-└─────────────────────────────────┘
-    │
-    │ CommonErrorResponse
-    │ { path, status, message, name }
-    │
-    ▼
-┌─────────────────────────────────┐
-│  React Query Error Handler      │
-│  (outputError 함수)              │
-│                                 │
-│  ├─ Console 로그                │
-│  ├─ Toast 메시지                │
-│  ├─ Sentry 보고                 │
-│  └─ 페이지 리다이렉트             │
-└─────────────────────────────────┘
-```
-
-### 백엔드 에러 핸들링
-
-### 1. 중앙 집중식 예외 처리
-
-**핵심 클래스**:  `CommonRestControllerAdvice`
-
-```java
-@RestControllerAdvice
-public class CommonRestControllerAdvice {
-    
-    // 6가지 주요 예외 유형별 핸들러
-    @ExceptionHandler({AuthenticationException.class, AccessDeniedException.class})
-    public ResponseEntity<CommonErrorResponse> handleAuthException(... ) {...}
-    
-    @ExceptionHandler({BindException.class, ConstraintViolationException.class, ... })
-    public ResponseEntity<CommonErrorResponse> handleValidationException(...) {...}
-    
-    @ExceptionHandler(WebClientException.class)
-    public ResponseEntity<CommonErrorResponse> handleWebClientException(...) {...}
-    
-    @ExceptionHandler(CommonBusinessException.class)
-    public ResponseEntity<CommonErrorResponse> handleBusinessException(...) {...}
-    
-    @ExceptionHandler(TimeoutException.class)
-    public ResponseEntity<CommonErrorResponse> handleTimeoutException(...) {...}
-    
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<CommonErrorResponse> handleException(...) {...}
-}
-```
-
-### 2. 예외 유형별 처리
-
-| 예외 유형 | HTTP Status | 주요 처리 |
-|---------|------------|---------|
-| **인증/인가** | 401/403 | JWT 검증 실패, 로그인 쿠키 삭제 |
-| **입력값 검증** | 400 | 필드별 상세 에러 메시지 |
-| **WebClient** | 4XX/5XX | 외부 API 에러, body 포함 |
-| **비즈니스** | Custom | 업무 로직 예외 |
-| **타임아웃** | 504 | API 요청 타임아웃 |
-| **일반** | 500 | 시스템 에러 |
-
-### 3. 표준 에러 응답
-
-```json
-{
-  "path": "/api/v1/wishlist",
-  "status": 401,
-  "message": "JWT token has expired",
-  "name": "JWT Error"
-}
-```
-
-### 4. Spring Security 통합
-
-```
-Spring Security Filter Chain
-    │
-    ├─> CommonCheckLoginFilter (JWT 검증)
-    │
-    ├─> ExceptionTranslationFilter
-    │
-    └─> CommonAuthenticationEntryPoint
-         │
-         └─> @RestControllerAdvice로 위임
-```
-
-**핵심 기능**:
-- 필터 체인 외부에서 발생한 인증 예외 처리
-- CORS 헤더 수동 추가
-- 로그인 쿠키 자동 삭제
-
-### 프론트엔드 에러 핸들링
-
-### 1. React Query 중앙 에러 처리
-
-```typescript
-export const queryClientConfig = new QueryClient({
-  defaultOptions: {
-    queries: {
-      throwOnError: false,
-      retry: false,
-      staleTime: ONE_MINUTE * 5,
-      gcTime: ONE_MINUTE * 10,
-    },
-  },
-  queryCache: new QueryCache({
-    onError: (error) => outputError(error),
-  }),
-  mutationCache: new MutationCache({
-    onError:  (error) => outputError(error),
-  }),
-});
-```
-
-### 2. 에러 타입별 처리
-
-```typescript
-const outputError = (error: Error) => {
-  if (isAxiosError(error)) {
-    // 1. 네트워크 에러 (response 없음)
-    if (!error.response) {
-      // 네트워크 에러 처리
-    }
-    // 2. API 응답 에러 (response.data 없음)
-    else if (!error.response.data) {
-      // API 응답 에러 처리
-    }
-    // 3. 표준 에러 응답 (백엔드 형식)
-    else {
-      // 콘솔 및 토스트 에러 출력
-	  // 리다이렉트 처리
-    }
-  } else {
-    // Axios 이외 에러 처리
-  }
-  // Sentry에 에러 전송
-};
-```
-
-### 3. 상태 코드별 리다이렉트
-
-| 상태 코드 | 리다이렉트 | 목적 |
-|---------|-----------|------|
-| **401** | `/` (홈) | 인증 만료, 재로그인 유도 |
-| **403** | `/error? status=403` | 권한 없음 |
-| **404** | `/error` | 존재하지 않는 리소스 |
-| **503** | `/maintenance` | 서비스 점검 중 |
-| **기타** | Toast만 표시 | 현재 페이지 유지 |
-
-### 4. 에러 출력 방식
-
-| 출력 대상 | 방식 | 용도 |
-|---------|------|------|
-| **개발자** | 콘솔 로그 (컬러 강조) | 디버깅 |
-| **사용자** | Toast 알림 | 친화적 메시지 |
-| **모니터링** | Sentry | 에러 추적 |
-
-### 주요 특징
-
-1. **일관된 에러 형식**
-   - 백엔드/프론트엔드 동일한 `CommonErrorResponse` 구조
-   - `path`, `status`, `message`, `name`, `body` 필드로 충분한 컨텍스트
-
-2. **타입별 세분화**
-   - 인증, 검증, API, 비즈니스 등 예외 명확히 구분
-   - 각 유형에 맞는 최적화된 처리
-
-3. **보안 강화**
-   - 인증 실패 시 로그인 쿠키 자동 삭제
-   - CSRF 토큰 관리
-
-4. **UX 최적화**
-   - 중복 Toast 방지 (`toastId`)
-   - 상태 코드별 적절한 리다이렉트
-   - Rate Limit 시 `retry-after`(클라이언트가 재시도하기 전에 기다려야 하는 시간) 표시
-   - 필드별 상세 검증 에러 메시지
-
-5. **모니터링 연동**
-   - Sentry 실시간 에러 추적
-   - 구조화된 로그 (파싱 용이)
-   - API 경로, 상태 코드 등 컨텍스트 포함
-
-6. **개발자 경험**
-   - 콘솔 컬러 로그
-   - 백엔드/프론트엔드 로그 형식 일치
-   - 에러 추적이 쉬운 구조
-
-### 베스트 프랙티스
-
-### Backend
-- `@RestControllerAdvice`로 전역 예외 처리 통합
-- 표준 에러 응답 구조 (`CommonErrorResponse`)
-- 예외 타입별 핸들러 분리
-- 구조화된 로깅 (파싱 가능)
-- 인증 실패 시 쿠키 자동 삭제
-
-### Frontend
-- React Query 중앙 에러 처리
-- 에러 타입 분류 (네트워크/API/표준)
-- 사용자 친화적 Toast 메시지
-- 개발자용 콘솔 상세 로그
-- Sentry 모니터링 연동
-
----
-
 
 ## 보안 및 성능
 
@@ -1259,5 +1026,5 @@ docker compose -f docker-compose.dev.yml up -d redis
 
 ---
 
-**Last Updated**: 2026-01-17  
+**Last Updated**: 2026-01-18  
 **Version**: 1.0.0  
