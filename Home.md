@@ -15,7 +15,6 @@
 - [기술 스택](#기술-스택)
 - [시스템 아키텍처](#시스템-아키텍처)
 - [프로젝트 구조](#프로젝트-구조)
-- [데이터베이스 설계](#데이터베이스-설계)
 - [API 연동](#api-연동)
 - [보안 및 성능](#보안-및-성능)
 - [개발 환경](#개발-환경)
@@ -89,7 +88,7 @@
 - **중복 등록 방지**: 자동 검증 시스템
 
 #### 댓글 및 평가
-- **별점 평가**: 0. 5점 단위 평가 (0~5점)
+- **별점 평가**: 0.5점 단위 평가 (0~5점)
 - **댓글 작성**: 최대 500자 리뷰 작성
 - **댓글 수정/삭제**: 본인 댓글 관리
 - **공감/비공감**: 커뮤니티 피드백 시스템 (※추후 기능 추가 예정)
@@ -142,7 +141,7 @@
 
 | 분류 | 기술 | 버전 | 설명 |
 |------|------|------|------|
-| **Framework** | Spring Boot | 3. 4.4 | 웹 애플리케이션 프레임워크 |
+| **Framework** | Spring Boot | 3.4.4 | 웹 애플리케이션 프레임워크 |
 | **Language** | Java | 21 | LTS 버전 |
 | **ORM** | Spring Data JPA | - | 데이터 접근 계층 |
 | **Database** | PostgreSQL | 17 | 관계형 데이터베이스 |
@@ -171,102 +170,7 @@
 
 ## 시스템 아키텍처
 
-### 전체 아키텍처
-
-```
-┌───────────────────────────────────────────┐
-│     Client Layer(React App Execution)     │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
-│  │ Browser  │  │  Mobile  │  │  Tablet  │ │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘ │
-└───────┼─────────────┼─────────────┼───────┘
-        │             │             │       
-        └─────────────┴─────────────┘
-                      │
-        ┌─────────────┴─────────────────┐
-        │                               │
-┌───────▼───────────────────────────────▼──────────┐
-│          Nginx (Reverse Proxy + SSL)             │
-│  ┌────────────────┐      ┌──────────────────┐    │
-│  │  Static Files  │      │   API Gateway    │    │
-│  │  (React SPA)   │      │   (/api/*)       │    │
-│  └────────────────┘      └─────────┬────────┘    │
-└────────────────────────────────────┼─────────────┘
-                                     │
-        ┌────────────────────────────┘
-        │                                                    
-┌───────▼────────────┐   ┌───────────-──────────┐ 
-│   Spring Boot      │   │      Redis           │   
-│   (Backend API)    │◄─►│  (Cache Layer)       │   
-│                    │   │                      │   
-│  ┌──────────────┐  │   └──────────────────────┘   
-│  │ REST API     │  │
-│  │ Controllers  │  │   ┌────────-──────┐
-│  └──────┬───────┘  │   │  PostgreSQL   │
-│         │          │◄─►│ (Primary      │
-│  ┌──────▼───────┐  │   │    Database)  │
-│  │   Service    │  │   └───────────────┘
-│  │    Layer     │  │
-│  └──────┬───────┘  │
-│         │          │
-│  ┌──────▼───────┐  │
-│  │ Repository   │  │
-│  │    Layer     │  │
-│  └──────────────┘  │
-└────────┬───────────┘
-         │
-    ┌────┴────┐─────────┐─────────┐
-    │         │         │         │
-┌───▼───┐ ┌───▼───┐ ┌───▼────┐┌───▼─────────┐
-│ TMDB  │ │Anilist│ │ DeepL  ││ Naver/Kakao │
-│  API  │ │  API  │ │  API   ││     API     │
-└───────┘ └───────┘ └────────┘└─────────────┘
-```
-
-### 요청 처리 흐름
-
-```
-┌──────┐
-│Client│
-└───┬──┘
-    │ 1.  HTTPS Request
-    ▼
-┌────────────┐
-│   Nginx    │──────► Static Files (React SPA)
-└─────┬──────┘
-      │ 2. Proxy /api/*
-      ▼
-┌──────────────────────┐
-│   Spring Security    │──► CSRF Token Validation
-│   Filter Chain       │──► JWT Authentication
-└──────────┬───────────┘
-           │ 3. Authenticated Request
-           ▼
-┌──────────────────────┐
-│  Rate Limiter        │──► Redis Check (IP/Device)
-└──────────┬───────────┘
-           │ 4. Rate Limit Passed
-           ▼
-┌──────────────────────┐
-│   Controller         │──► Request Mapping
-└──────────┬───────────┘
-           │ 5. Business Logic
-           ▼
-┌──────────────────────┐
-│   Service Layer      │──► Cache Check (Redis/Caffeine)
-└──────────┬───────────┘
-           │ 6. Data Access
-           ├──────────────┐
-           │              │
-      ┌────▼─── ─┐    ┌───▼─────┐
-      │   JPA    │    │External │
-      │Repository│    │  APIs   │
-      └────┬─── ─┘    └───┬─────┘
-           │              │
-      ┌────▼─────┐  ┌─────▼─────────────────────────┐
-      │PostgreSQL│  │TMDB/AniList/DeepL/Naver/Kakao │
-      └──────────┘  └───────────────────────────────┘
-```
+- ※[아키텍처 설계 포인트](../아키텍처-설계-포인트) 문서 참조
 
 ---
 
@@ -277,7 +181,7 @@
 ```
 backend/                                                 # 백엔드 (Spring Boot)
 ├── env/                                                 # 환경 변수 파일
-│   └── .env. prod                                       
+│   └── .env.prod                                       
 ├── redis/                                               # Redis 설정
 │   ├── redis.conf
 │   └── data/
@@ -419,9 +323,9 @@ frontend/                                               # 프론트엔드 (React
     │   │   ├── LoginApi.ts                             
     │   │   ├── MyApi.ts                                
     │   │   ├── PersonApi.ts                            
-    │   │   ├── SearchApi. ts                           
+    │   │   ├── SearchApi.ts                           
     │   │   ├── WishlistApi.ts                          
-    │   │   ├── data-contracts. ts                      
+    │   │   ├── data-contracts.ts                      
     │   │   └── http-client.ts                          
     │   │                                               
     │   ├── assets/                                     # 정적 파일
@@ -505,103 +409,8 @@ frontend/                                               # 프론트엔드 (React
     ├── api-docs.yaml                                   # 백엔드 API 정의
     ├── Dockerfile                                      # 컨테이너 이미지 빌드 명령어
     ├── sonar-project.properties                        # Sonar Cloud 설정
-    └── nginx. conf                                     # Nginx 웹 서버 설정
+    └── nginx.conf                                     # Nginx 웹 서버 설정
 ```
-
----
-
-## 데이터베이스 설계
-
-### ERD (Entity Relationship Diagram)
-
-```
-┌─────────────────────────────────────────┐
-│        content                          │
-├─────────────────────────────────────────┤
-│ PK  content_id   BIGINT                 │
-│     create_time  TIMESTAMP              │
-│     update_time  TIMESTAMP              │
-│     title        VARCHAR(500)           │
-│     api_id       VARCHAR(255)           │
-│     content_media_type VARCHAR(255)     │
-│     display_media_type VARCHAR(255)     │
-│     thumbnail_image_url VARCHAR(255)    │
-│ UK  (content_media_type, api_id)        │
-└────────┬────────────────────────────────┘
-         │
-         │ 1:N
-         │
-    ┌────┴────────────────────────┐
-    │                             │
-┌───▼──────────────────┐  ┌───────▼───────────────────┐
-│      comment         │  │      wishlist             │
-├──────────────────────┤  ├───────────────────────────┤
-│ PK  comment_id       │  │ PK  wishlist_id           │
-│ FK  content_id       │  │ FK  content_id            │
-│ FK  user_id          │  │ FK  user_id               │
-│     star_rating      │  │     create_time           │
-│     comment          │  │     update_time           │
-│     good             │  │ UK  (user_id, content_id) │
-│     bad              │  └───┬───────────────────────┘
-│     create_time      │      │
-│     update_time      │      │
-└──────────┬───────────┘      │ N:1
-           │                  │
-           │ N:1              │
-           │                  │ 
-      ┌────▼──────────────────▼─────┐
-      │        user                 │
-      ├─────────────────────────────┤
-      │ PK  user_id    BIGINT       │
-      │     create_time             │
-      │     update_time             │
-      │     nickname                │
-      │     provider                │
-      │     email                   │
-      │     provider_id             │
-      │     status                  │
-      │ UK  (provider, provider_id) │
-      └─────────────────────────────┘
-```
-
-### 주요 테이블 상세
-
-#### `content` (콘텐츠)
-- **용도**: 모든 콘텐츠의 메타데이터 저장
-- **인덱스**:
-  - `idx_api_id`: API ID 기반 조회
-  - `idx_content_media_type_api_id`: 복합 인덱스 (타입 + ID)
-- **제약조건**: `content_media_type`과 `api_id` 조합의 유니크 제약
-
-#### `user` (사용자)
-- **용도**: 소셜 로그인 사용자 정보 관리
-- **제약조건**: `provider`와 `provider_id` 조합의 유니크 제약
-- **지원 프로바이더**: NAVER, KAKAO
-
-#### `comment` (댓글)
-- **용도**: 사용자 리뷰 및 별점 저장
-- **인덱스**:
-  - `idx_user_id`: 사용자별 댓글 조회
-  - `idx_content_id`: 콘텐츠별 댓글 조회
-  - `idx_create_time`: 최신순 정렬
-  - `idx_star_rating`: 별점 기반 조회
-- **별점 범위**: `NUMERIC(2,1)` (0. 0 ~ 5.0)
-
-#### `wishlist` (위시리스트)
-- **용도**: 사용자의 관심 콘텐츠 저장
-- **인덱스**:
-  - `idx_wishlist_user_id`: 사용자별 위시리스트 조회
-  - `idx_user_id_content_id`: 중복 체크용 복합 인덱스
-- **제약조건**: 사용자당 동일 콘텐츠 중복 등록 불가
-
-### 데이터베이스 마이그레이션
-
-- **도구**: Flyway
-- **버전 관리**: `V{version}__{description}. sql` 네이밍 규칙
-- **스키마**: `content` (커스텀 스키마 사용)
-- **환경별 설정**:
-  - Local: Flyway 비활성화, JPA `update` 모드
-  - Dev/Staging/Prod: Flyway 활성화, `validate` 모드
 
 ---
 
@@ -809,7 +618,7 @@ spring:
 
 #### 1. 환경 변수 설정
 ```bash
-# backend/env/. env. local
+# backend/env/.env.local
 TMDB_API_KEY=your_tmdb_api_key
 TMDB_API_TOKEN=your_tmdb_bearer_token
 DEEPL_API_KEY=your_deepl_api_key
@@ -918,9 +727,9 @@ management:
 ```typescript
 // src/sentry.ts
 Sentry.init({
-  dsn: import.meta.env. VITE_SENTRY_DSN,
+  dsn: import.meta.env.VITE_SENTRY_DSN,
   environment: import.meta.env.MODE,
-  enabled: import.meta.env. VITE_SENTRY_ENABLE === 'true',
+  enabled: import.meta.env.VITE_SENTRY_ENABLE === 'true',
   tracesSampleRate: 0.1,
 });
 ```
@@ -980,7 +789,7 @@ cp backend/env/.env.example backend/env/.env.prod
 # 필요한 API 키 입력
 ```
 
-### 3.  Docker Compose 실행
+### 3. Docker Compose 실행
 ```bash
 docker compose -f docker-compose.dev.yml up -d db
 docker compose -f docker-compose.dev.yml up -d redis
@@ -989,7 +798,7 @@ docker compose -f docker-compose.dev.yml up -d redis
 ### 4. 접속
 - **Frontend**: http://localhost:3000
 - **Backend API**: http://localhost:8080
-- **Actuator**: http://localhost:8081/actuator (컨테이너 내부)
+- **Actuator**: http://localhost:8080/actuator/health
 
 ---
 
@@ -1026,5 +835,5 @@ docker compose -f docker-compose.dev.yml up -d redis
 
 ---
 
-**Last Updated**: 2026-01-18  
+**Last Updated**: 2026-01-17  
 **Version**: 1.0.0  
